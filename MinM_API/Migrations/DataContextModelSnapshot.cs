@@ -414,27 +414,26 @@ namespace MinM_API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientFirstName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientLastName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecipientPhone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<byte>("Status")
                         .HasColumnType("smallint");
 
-                    b.Property<string>("UserEmail")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("UserFirstName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("UserLastName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("UserPhone")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
@@ -926,8 +925,7 @@ namespace MinM_API.Migrations
                     b.HasOne("MinM_API.Models.User", "User")
                         .WithMany("History")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Address");
 
@@ -1014,9 +1012,9 @@ namespace MinM_API.Migrations
             modelBuilder.Entity("MinM_API.Models.Review", b =>
                 {
                     b.HasOne("MinM_API.Models.Product", "Product")
-                        .WithMany()
+                        .WithMany("Reviews")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("MinM_API.Models.User", "User")
@@ -1071,6 +1069,8 @@ namespace MinM_API.Migrations
                     b.Navigation("ProductImages");
 
                     b.Navigation("ProductVariants");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("MinM_API.Models.Season", b =>
