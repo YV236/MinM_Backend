@@ -178,37 +178,20 @@ namespace MinM_API.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("City")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Country")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("HomeNumber")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("PostalCode")
-                        .HasColumnType("text");
-
                     b.Property<string>("Region")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Street")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId")
-                        .IsUnique();
+                    b.ToTable("Addresses");
 
-                    b.ToTable("Address");
+                    b.UseTptMappingStrategy();
                 });
 
             modelBuilder.Entity("MinM_API.Models.BannerImage", b =>
@@ -397,7 +380,6 @@ namespace MinM_API.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("AddressId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("DeliveryMethod")
@@ -696,6 +678,9 @@ namespace MinM_API.Migrations
                     b.Property<string>("AddressId")
                         .HasColumnType("text");
 
+                    b.Property<string>("AddressId1")
+                        .HasColumnType("text");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -751,6 +736,8 @@ namespace MinM_API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AddressId1");
+
                     b.HasIndex("Email")
                         .IsUnique();
 
@@ -787,6 +774,38 @@ namespace MinM_API.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("WishlistItems");
+                });
+
+            modelBuilder.Entity("MinM_API.Models.PostAddress", b =>
+                {
+                    b.HasBaseType("MinM_API.Models.Address");
+
+                    b.Property<string>("PostDepartment")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.ToTable("PostAddresses", (string)null);
+                });
+
+            modelBuilder.Entity("MinM_API.Models.UserAddress", b =>
+                {
+                    b.HasBaseType("MinM_API.Models.Address");
+
+                    b.Property<string>("HomeNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PostalCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Street")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserAddresses", (string)null);
                 });
 
             modelBuilder.Entity("ColorProduct", b =>
@@ -855,17 +874,6 @@ namespace MinM_API.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("MinM_API.Models.Address", b =>
-                {
-                    b.HasOne("MinM_API.Models.User", "User")
-                        .WithOne("Address")
-                        .HasForeignKey("MinM_API.Models.Address", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("MinM_API.Models.CartItem", b =>
                 {
                     b.HasOne("MinM_API.Models.Product", "Product")
@@ -919,8 +927,7 @@ namespace MinM_API.Migrations
                     b.HasOne("MinM_API.Models.Address", "Address")
                         .WithMany()
                         .HasForeignKey("AddressId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MinM_API.Models.User", "User")
                         .WithMany("History")
@@ -1028,6 +1035,15 @@ namespace MinM_API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MinM_API.Models.User", b =>
+                {
+                    b.HasOne("MinM_API.Models.UserAddress", "Address")
+                        .WithMany()
+                        .HasForeignKey("AddressId1");
+
+                    b.Navigation("Address");
+                });
+
             modelBuilder.Entity("MinM_API.Models.WishlistItem", b =>
                 {
                     b.HasOne("MinM_API.Models.Product", "Product")
@@ -1043,6 +1059,31 @@ namespace MinM_API.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MinM_API.Models.PostAddress", b =>
+                {
+                    b.HasOne("MinM_API.Models.Address", null)
+                        .WithOne()
+                        .HasForeignKey("MinM_API.Models.PostAddress", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MinM_API.Models.UserAddress", b =>
+                {
+                    b.HasOne("MinM_API.Models.Address", null)
+                        .WithOne()
+                        .HasForeignKey("MinM_API.Models.UserAddress", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MinM_API.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
                 });
@@ -1080,8 +1121,6 @@ namespace MinM_API.Migrations
 
             modelBuilder.Entity("MinM_API.Models.User", b =>
                 {
-                    b.Navigation("Address");
-
                     b.Navigation("Cart");
 
                     b.Navigation("History");
