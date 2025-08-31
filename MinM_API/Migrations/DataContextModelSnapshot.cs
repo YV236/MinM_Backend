@@ -379,6 +379,9 @@ namespace MinM_API.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("AdditionalInfo")
+                        .HasColumnType("text");
+
                     b.Property<string>("AddressId")
                         .HasColumnType("text");
 
