@@ -213,6 +213,11 @@ namespace MinM_API.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<string>("PhoneImageURL")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.Property<int>("SequenceNumber")
                         .HasColumnType("integer");
 
@@ -284,12 +289,26 @@ namespace MinM_API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_Categories_Root_Name")
+                        .HasFilter("\"ParentCategoryId\" IS NULL");
 
                     b.HasIndex("ParentCategoryId");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("UX_Categories_Root_Slug")
+                        .HasFilter("\"ParentCategoryId\" IS NULL");
+
+                    b.HasIndex("Name", "ParentCategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Categories_ParentCategoryId_Name")
+                        .HasFilter("\"ParentCategoryId\" IS NOT NULL");
+
+                    b.HasIndex("Slug", "ParentCategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Categories_ParentCategoryId_Slug")
+                        .HasFilter("\"ParentCategoryId\" IS NOT NULL");
 
                     b.ToTable("Categories");
                 });
@@ -439,6 +458,15 @@ namespace MinM_API.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("ColorHex")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ColorId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ColorName")
+                        .HasColumnType("text");
+
                     b.Property<string>("ItemId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -468,6 +496,9 @@ namespace MinM_API.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("Brand")
+                        .HasColumnType("text");
+
                     b.Property<string>("CategoryId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -480,6 +511,9 @@ namespace MinM_API.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("DiscountId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExtraInfo")
                         .HasColumnType("text");
 
                     b.Property<bool>("IsDiscounted")

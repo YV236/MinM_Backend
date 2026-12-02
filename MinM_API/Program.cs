@@ -17,6 +17,10 @@ using MinM_API.Dtos.Address;
 using System.Text.Json.Serialization.Metadata;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using MinM_API.Validators;
+using MinM_API.Validators.Category;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,7 +85,30 @@ builder.Services.AddDbContext<DataContext>(options =>
 
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.Filters.AddService<DtoValidationFilter>());
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var ipAddress = httpContext.Connection.RemoteIpAddress?.ToString();
+
+        if (string.IsNullOrEmpty(ipAddress))
+        {
+            ipAddress = "GLOBAL_FALLBACK_KEY";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(ipAddress, _ =>
+            new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 40,
+                Window = TimeSpan.FromSeconds(10)
+            });
+    });
+});
 
 builder.Services.AddHostedService<DiscountExpirationService>();
 builder.Services.AddHostedService<SeasonExpirationService>();
@@ -101,6 +128,11 @@ builder.Services.AddScoped<IBannerService, BannerService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<DtoValidationFilter>();
+builder.Services.AddScoped<CategoryValidationHelper>();
+builder.Services.AddScoped<IDtoValidator, AddCategoryDtoValidator>();
+builder.Services.AddScoped<IDtoValidator, UpdateCategoryDtoValidator>();
+builder.Services.AddScoped<IDtoValidator, DeleteCategoryDtoValidator>();
 
 builder.Services.AddSingleton<ProductMapper>();
 builder.Services.AddSingleton<SeasonMapper>();
@@ -204,9 +236,12 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseHttpsRedirection();
+app.UseMiddleware<ValidationExceptionMiddleware>();
 app.UseRouting();
 
 app.UseCors("NextJsCorsPolicy");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
