@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using MinM_API.Data;
 using MinM_API.Dtos;
 using MinM_API.Dtos.Banner;
@@ -58,22 +57,7 @@ namespace MinM_API.Services.Implementations
         {
             try
             {
-                if (!bannerImagesDto.ExistingImages.IsNullOrEmpty())
-                {
-                    await ChangeImages(bannerImagesDto);
-                }
-                else
-                {
-                    var imagesToDelete = await context.BannerImages.ToListAsync();
-
-                    foreach (var imageToRemove in imagesToDelete)
-                    {
-                        var publicId = photoService.GetPublicIdFromUrl(imageToRemove.ImageURL);
-                        if (!string.IsNullOrEmpty(publicId))
-                            await photoService.DeleteImageAsync(publicId);
-                        context.BannerImages.Remove(imageToRemove);
-                    }
-                }
+                await ChangeImages(bannerImagesDto);
 
                 var images = bannerImagesDto.NewImages;
                 var phoneImages = bannerImagesDto.PhoneImages;
@@ -122,15 +106,17 @@ namespace MinM_API.Services.Implementations
 
         private async Task ChangeImages(AddBannerImagesDto bannerImagesDto)
         {
-            var existingImages = JsonSerializer.Deserialize<List<BannerPhoto>>(
-                bannerImagesDto.ExistingImages,
-                jsonOptions
-            );
+            List<BannerPhoto>? existingImages = string.IsNullOrWhiteSpace(bannerImagesDto.ExistingImages)
+                ? []
+                : JsonSerializer.Deserialize<List<BannerPhoto>>(bannerImagesDto.ExistingImages, jsonOptions);
 
-            if (existingImages == null || existingImages.Count == 0)
+            if (existingImages is null)
                 return;
 
             var bannersInDb = await context.BannerImages.ToListAsync();
+            var retainedImageUrls = existingImages
+                .SelectMany(image => new[] { image.ImageURL, image.PhoneImageURL })
+                .ToHashSet(StringComparer.Ordinal);
 
             foreach (var image in existingImages)
             {
@@ -156,22 +142,14 @@ namespace MinM_API.Services.Implementations
                 // PC IMAGE UPDATE
                 if (banner.ImageURL != image.ImageURL)
                 {
-                    var publicId = photoService.GetPublicIdFromUrl(banner.ImageURL);
-
-                    if (!string.IsNullOrEmpty(publicId))
-                        await photoService.DeleteImageAsync(publicId);
-
+                    await DeleteUnusedImage(banner.ImageURL, retainedImageUrls);
                     banner.ImageURL = image.ImageURL;
                 }
 
                 // PHONE IMAGE UPDATE
                 if (banner.PhoneImageURL != image.PhoneImageURL)
                 {
-                    var publicId = photoService.GetPublicIdFromUrl(banner.PhoneImageURL);
-
-                    if (!string.IsNullOrEmpty(publicId))
-                        await photoService.DeleteImageAsync(publicId);
-
+                    await DeleteUnusedImage(banner.PhoneImageURL, retainedImageUrls);
                     banner.PhoneImageURL = image.PhoneImageURL;
                 }
 
@@ -190,18 +168,20 @@ namespace MinM_API.Services.Implementations
 
             foreach (var banner in bannersToDelete)
             {
-                var pcPublicId = photoService.GetPublicIdFromUrl(banner.ImageURL);
-                if (!string.IsNullOrEmpty(pcPublicId))
-                    await photoService.DeleteImageAsync(pcPublicId);
-
-                var phonePublicId = photoService.GetPublicIdFromUrl(banner.PhoneImageURL);
-                if (!string.IsNullOrEmpty(phonePublicId))
-                    await photoService.DeleteImageAsync(phonePublicId);
-
+                await DeleteUnusedImage(banner.ImageURL, retainedImageUrls);
+                await DeleteUnusedImage(banner.PhoneImageURL, retainedImageUrls);
                 context.BannerImages.Remove(banner);
             }
+        }
 
-            await context.SaveChangesAsync();
+        private async Task DeleteUnusedImage(string? url, HashSet<string> retainedImageUrls)
+        {
+            if (string.IsNullOrWhiteSpace(url) || retainedImageUrls.Contains(url))
+                return;
+
+            var publicId = photoService.GetPublicIdFromUrl(url);
+            if (!string.IsNullOrEmpty(publicId))
+                await photoService.DeleteImageAsync(publicId);
         }
     }
 }

@@ -142,7 +142,7 @@ builder.Services.AddSingleton<DiscountMapper>();
 builder.Services.AddSingleton<CartMapper>();
 builder.Services.AddSingleton<OrderItemMapper>();
 
-// var nextAuthUrl = Environment.GetEnvironmentVariable("NEXTAUTH_URL");
+var nextAuthUrl = Environment.GetEnvironmentVariable("NEXTAUTH_URL");
 
 builder.Services.Configure<JsonOptions>(options =>
 {
@@ -177,7 +177,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("NextJsCorsPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000")
+        policy.WithOrigins("http://localhost:3000", nextAuthUrl)
                .AllowAnyHeader()
                .AllowAnyMethod()
                .AllowCredentials();
@@ -188,6 +188,7 @@ var app = builder.Build();
 
 // Migrations with repeat attempts
 app.MapGet("/health", () => Results.Ok("OK"));
+
 
 using (var scope = app.Services.CreateScope())
 {
